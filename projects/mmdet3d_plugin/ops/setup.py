@@ -3,10 +3,11 @@ import os
 import torch
 from setuptools import setup
 from torch.utils.cpp_extension import (
-    BuildExtension,
+    # BuildExtension,
     CppExtension,
     CUDAExtension,
 )
+from torch_musa.utils.musa_extension import BuildExtension
 
 
 def make_cuda_ext(
@@ -28,6 +29,15 @@ def make_cuda_ext(
             "-D__CUDA_NO_HALF_OPERATORS__",
             "-D__CUDA_NO_HALF_CONVERSIONS__",
             "-D__CUDA_NO_HALF2_OPERATORS__",
+        ]
+        sources += sources_cuda
+    elif torch.musa.is_available() or os.getenv('FORCE_MUSA', '0') == '1':
+        from torch_musa.utils.musa_extension import MUSAExtension
+        extension = MUSAExtension
+        extra_compile_args['mcc'] = extra_args + [
+            # '-D__MUSA_NO_HALF_OPERATORS__',
+            # '-D__MUSA_NO_HALF_CONVERSIONS__',
+            # '-D__MUSA_NO_HALF2_OPERATORS__',
         ]
         sources += sources_cuda
     else:
@@ -52,7 +62,7 @@ if __name__ == "__main__":
                 module=".",
                 sources=[
                     f"src/deformable_aggregation.cpp",
-                    f"src/deformable_aggregation_cuda.cu",
+                    f"src/deformable_aggregation_cuda.mu",
                 ],
             ),
         ],

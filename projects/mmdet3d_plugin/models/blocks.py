@@ -3,7 +3,7 @@ from typing import List, Optional, Tuple
 import numpy as np
 import torch
 import torch.nn as nn
-from torch.cuda.amp.autocast_mode import autocast
+from torch.amp.autocast_mode import autocast
 
 from mmcv.cnn import Linear, build_activation_layer, build_norm_layer
 from mmcv.runner.base_module import Sequential, BaseModule
@@ -311,7 +311,7 @@ class DenseDepthNet(BaseModule):
             gt = gt[fg_mask]
             pred = pred[fg_mask]
             pred = torch.clip(pred, 0.0, self.max_depth)
-            with autocast(enabled=False):
+            with autocast(device_type='musa', enabled=False):
                 error = torch.abs(pred - gt).sum()
                 _loss = (
                     error

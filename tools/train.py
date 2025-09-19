@@ -3,13 +3,14 @@ from __future__ import division
 import sys
 import os
 
-print(sys.executable, os.path.abspath(__file__))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 # import init_paths # for conda pkgs submitting method
 import argparse
 import copy
 import mmcv
 import time
 import torch
+torch.backends.mudnn.allow_tf32 = True
 import warnings
 from mmcv import Config, DictAction
 from mmcv.runner import get_dist_info, init_dist
@@ -196,7 +197,7 @@ def main():
         # num_gpus = torch.cuda.device_count()
         device_ids_on_machines = list(range(args.gpus_per_machine))
         str_ids = list(map(str, device_ids_on_machines))
-        os.environ["CUDA_VISIBLE_DEVICES"] = ",".join(str_ids)
+        os.environ["MUSA_VISIBLE_DEVICES"] = ",".join(str_ids)
         torch.cuda.set_device(mpi_local_rank % args.gpus_per_machine)
 
         dist.init_process_group(

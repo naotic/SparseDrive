@@ -68,6 +68,7 @@ class SparseDrive(BaseDetector):
             num_cams = 1
         if self.use_grid_mask:
             img = self.grid_mask(img)
+        img = img.to(memory_format=torch.channels_last)
         if "metas" in signature(self.img_backbone.forward).parameters:
             feature_maps = self.img_backbone(img, num_cams, metas=metas)
         else:

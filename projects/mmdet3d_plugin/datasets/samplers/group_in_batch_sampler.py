@@ -10,7 +10,7 @@ from torch.utils.data.sampler import Sampler
 
 
 # https://github.com/open-mmlab/mmdetection/blob/3b72b12fe9b14de906d1363982b9fba05e7d47c1/mmdet/core/utils/dist_utils.py#L157
-def sync_random_seed(seed=None, device="cuda"):
+def sync_random_seed(seed=None, device="musa"):
     """Make sure different ranks share the same seed.
     All workers must call this function, otherwise it will deadlock.
     This method is generally used in `DistributedSampler`,

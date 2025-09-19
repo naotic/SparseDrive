@@ -89,6 +89,7 @@ class GridMask(nn.Module):
     def set_prob(self, epoch, max_epoch):
         self.prob = self.st_prob * epoch / max_epoch  # + 1.#0.5
 
+    @torch.compiler.disable(recursive=True)
     def forward(self, x):
         if np.random.rand() > self.prob or not self.training:
             return x
@@ -121,7 +122,7 @@ class GridMask(nn.Module):
             (ww - w) // 2 : (ww - w) // 2 + w,
         ]
 
-        mask = torch.from_numpy(mask.copy()).float().cuda()
+        mask = torch.from_numpy(mask.copy()).float().musa()
         if self.mode == 1:
             mask = 1 - mask
         mask = mask.expand_as(x)
@@ -129,7 +130,7 @@ class GridMask(nn.Module):
             offset = (
                 torch.from_numpy(2 * (np.random.rand(h, w) - 0.5))
                 .float()
-                .cuda()
+                .musa()
             )
             x = x * mask + offset * (1 - mask)
         else:

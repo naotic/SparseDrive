@@ -5,11 +5,11 @@ length = {'trainval': 28130, 'mini': 323}
 
 plugin = True
 plugin_dir = "projects/mmdet3d_plugin/"
-dist_params = dict(backend="nccl")
+dist_params = dict(backend="mccl")
 log_level = "INFO"
 work_dir = None
 
-total_batch_size = 64
+total_batch_size = 8
 num_gpus = 8
 batch_size = total_batch_size // num_gpus
 num_iters_per_epoch = int(length[version] // (num_gpus * batch_size))
@@ -20,7 +20,7 @@ checkpoint_config = dict(
     interval=num_iters_per_epoch * checkpoint_epoch_interval
 )
 log_config = dict(
-    interval=51,
+    interval=10,
     hooks=[
         dict(type="TextLoggerHook", by_epoch=False),
         dict(type="TensorboardLoggerHook"),
@@ -99,7 +99,7 @@ model = dict(
         with_cp=True,
         out_indices=(0, 1, 2, 3),
         norm_cfg=dict(type="BN", requires_grad=True),
-        pretrained="ckpt/resnet50-19c8e357.pth",
+        pretrained="/home/ckpt/resnet50-19c8e357.pth",
     ),
     img_neck=dict(
         type="FPN",
@@ -121,7 +121,8 @@ model = dict(
         task_config=task_config,
         det_head=dict(
             type="Sparse4DHead",
-            cls_threshold_to_reg=0.05,
+            # cls_threshold_to_reg=0.05,
+            cls_threshold_to_reg=0,
             decouple_attn=decouple_attn,
             instance_bank=dict(
                 type="InstanceBank",
@@ -266,7 +267,8 @@ model = dict(
         ),
         map_head=dict(
             type="Sparse4DHead",
-            cls_threshold_to_reg=0.05,
+            # cls_threshold_to_reg=0.05,
+            cls_threshold_to_reg=0,
             decouple_attn=decouple_attn_map,
             instance_bank=dict(
                 type="InstanceBank",

@@ -12,16 +12,18 @@ from mmcv.runner.base_module import BaseModule
 from mmcv.cnn.bricks.drop import build_dropout
 from mmcv.cnn.bricks.registry import ATTENTION
 import torch.utils.checkpoint as cp
+import torch.nn.functional as F
+from einops import rearrange
 
 
 from einops import rearrange
-try:
-    from flash_attn.flash_attn_interface import flash_attn_unpadded_kvpacked_func
-    print('Use flash_attn_unpadded_kvpacked_func')
-except:
-    from flash_attn.flash_attn_interface import  flash_attn_varlen_kvpacked_func as flash_attn_unpadded_kvpacked_func
-    print('Use flash_attn_varlen_kvpacked_func')
-from flash_attn.bert_padding import unpad_input, pad_input, index_first_axis
+# try:
+#     from flash_attn.flash_attn_interface import flash_attn_unpadded_kvpacked_func
+#     print('Use flash_attn_unpadded_kvpacked_func')
+# except:
+#     from flash_attn.flash_attn_interface import  flash_attn_varlen_kvpacked_func as flash_attn_unpadded_kvpacked_func
+#     print('Use flash_attn_varlen_kvpacked_func')
+# from flash_attn.bert_padding import unpad_input, pad_input, index_first_axis
 
 
 def _in_projection_packed(q, k, v, w, b = None):
@@ -119,7 +121,8 @@ class FlashMHA(nn.Module):
             self.in_proj_bias = nn.Parameter(torch.empty(3 * embed_dim))
         else:
             self.register_parameter('in_proj_bias', None)
-        self.inner_attn = FlashAttention(attention_dropout=attention_dropout, **factory_kwargs)
+        # self.inner_attn = FlashAttention(attention_dropout=attention_dropout, **factory_kwargs)
+        self.inner_attn = SDPAttention(attention_dropout=attention_dropout, **factory_kwargs)
         self.out_proj = nn.Linear(embed_dim, embed_dim, bias=bias)
         self._reset_parameters()
 
@@ -142,6 +145,48 @@ class FlashMHA(nn.Module):
         context, attn_weights = self.inner_attn(q, kv, key_padding_mask=key_padding_mask, causal=self.causal)
         return self.out_proj(rearrange(context, 'b s h d -> b s (h d)')), attn_weights
 
+class SDPAttention(nn.Module):
+    def __init__(self, attention_dropout=0.0, softmax_scale=None, device=None, dtype=None):
+        super().__init__()
+        self.dropout_p = attention_dropout
+        self.softmax_scale = softmax_scale
+        self.fp16_enabled = True
+    
+    @auto_fp16(apply_to=('q', 'kv'), out_fp32=True)
+    def forward(self, q, kv, causal=False, key_padding_mask=None):
+        """
+        q: (B, T, H, D)
+        kv: (B, S, 2, H, D) -> (k, v)
+        key_padding_mask: (B, S), bool mask (True = ignore)
+        """
+        assert q.ndim == 4 and kv.ndim == 5
+        k, v = kv[:, :, 0], kv[:, :, 1]  # (B, S, H, D)
+
+        # ->(B, H, T, D)
+        q = rearrange(q, "b t h d -> b h t d")
+        k = rearrange(k, "b s h d -> b h s d")
+        v = rearrange(v, "b s h d -> b h s d")
+
+        attn_mask = None
+        if key_padding_mask is not None:
+            # key_padding_mask: (B, S) -> attn_mask: (B, 1, T, S)
+            # True = -inf, False = 0
+            attn_mask = key_padding_mask[:, None, None, :].to(torch.float32)  # (B,1,1,S)
+            attn_mask = attn_mask.masked_fill(attn_mask > 0, float("-inf"))  
+            attn_mask = attn_mask.expand(-1, q.shape[1], q.shape[2], -1)      # (B,H,T,S)
+
+        context = F.scaled_dot_product_attention(
+            q, k, v,
+            attn_mask=attn_mask,
+            # dropout_p=self.dropout_p if self.training else 0.0,
+            dropout_p=0.0,
+            is_causal=causal,
+            scale=self.softmax_scale
+        )  # (B, H, T, D)
+
+        context = rearrange(context, "b h t d -> b t h d")
+
+        return context, None
 
 @ATTENTION.register_module()
 class MultiheadFlashAttention(BaseModule):

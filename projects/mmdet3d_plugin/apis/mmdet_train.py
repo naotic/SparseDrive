@@ -6,6 +6,7 @@
 import random
 import warnings
 
+import os
 import numpy as np
 import torch
 import torch.distributed as dist
@@ -20,6 +21,7 @@ from mmcv.runner import (
     build_runner,
     get_dist_info,
 )
+from mmcv.runner.hooks import ProfilerHook
 from mmcv.utils import build_from_cfg
 
 from mmdet.core import EvalHook
@@ -34,6 +36,59 @@ from projects.mmdet3d_plugin.core.evaluation.eval_hooks import (
 )
 from projects.mmdet3d_plugin.datasets import custom_build_dataset
 
+@HOOKS.register_module()
+class IterPofilerHook(ProfilerHook):
+
+    def before_run(self, runner):
+        
+        if self.by_epoch and runner.max_epochs < self.profile_iters:
+            raise ValueError('self.profile_iters should not be greater than '
+                             f'{runner.max_epochs}')
+
+        if not self.by_epoch and runner.max_iters < self.profile_iters:
+            raise ValueError('self.profile_iters should not be greater than '
+                             f'{runner.max_iters}')
+
+        if callable(self.on_trace_ready):  # handler
+            _on_trace_ready = self.on_trace_ready
+        elif isinstance(self.on_trace_ready, dict):  # config of handler
+            trace_cfg = self.on_trace_ready.copy()
+            trace_type = trace_cfg.pop('type')  # log_trace handler
+            if trace_type == 'log_trace':
+
+                def _log_handler(prof):
+                    print(prof.key_averages().table(**trace_cfg))
+
+                _on_trace_ready = _log_handler
+            elif trace_type == 'tb_trace':  # tensorboard_trace handler
+                try:
+                    import torch_tb_profiler  # noqa: F401
+                except ImportError:
+                    raise ImportError('please run "pip install '
+                                      'torch-tb-profiler" to install '
+                                      'torch_tb_profiler')
+                _on_trace_ready = torch.profiler.tensorboard_trace_handler(
+                    **trace_cfg)
+            else:
+                raise ValueError('trace_type should be "log_trace" or '
+                                 f'"tb_trace", but got {trace_type}')
+        elif self.on_trace_ready is None:
+            _on_trace_ready = None  # type: ignore
+        else:
+            raise ValueError('on_trace_ready should be handler, dict or None, '
+                             f'but got {type(self.on_trace_ready)}')
+
+        self.profiler = torch.profiler.profile(
+            activities=self.activities,
+            schedule=self.schedule,
+            on_trace_ready=_on_trace_ready,
+            record_shapes=self.record_shapes,
+            profile_memory=self.profile_memory,
+            with_stack=self.with_stack,
+            with_flops=self.with_flops)
+
+        self.profiler.__enter__()
+        runner.logger.info('profiler is profiling...')
 
 def custom_train_detector(
     model,
@@ -95,16 +150,19 @@ def custom_train_detector(
         # Sets the `find_unused_parameters` parameter in
         # torch.nn.parallel.DistributedDataParallel
         model = MMDistributedDataParallel(
-            model.cuda(),
-            device_ids=[torch.cuda.current_device()],
+            # model.musa(),
+            model.to('musa', memory_format=torch.channels_last),
+            device_ids=[torch.musa.current_device()],
             broadcast_buffers=False,
             find_unused_parameters=find_unused_parameters,
         )
 
     else:
+        # model = MMDataParallel(
+            # model.musa(cfg.gpu_ids[0]), device_ids=cfg.gpu_ids
+        # )
         model = MMDataParallel(
-            model.cuda(cfg.gpu_ids[0]), device_ids=cfg.gpu_ids
-        )
+            model.to('musa', memory_format=torch.channels_last), device_ids=cfg.gpu_ids)
 
     # build runner
     optimizer = build_optimizer(model, cfg.optimizer)
@@ -156,6 +214,24 @@ def custom_train_detector(
         cfg.log_config,
         cfg.get("momentum_config", None),
     )
+
+    # 添加ProfilerHook到配置
+    profiler_output_dir = os.path.join(cfg.work_dir, 'profiler_trace')  # trace保存路径（work_dir下的profiler_trace文件夹）
+    # cfg.custom_hooks = cfg.get('custom_hooks', [])  # 若原配置有custom_hooks则继承
+    runner.register_profiler_hook(
+        dict(
+            type='IterPofilerHook',
+            by_epoch=False, 
+            on_trace_ready=dict(type='tb_trace', dir_name=profiler_output_dir),  # 使用TensorBoard记录trace
+            record_shapes=True,  # 记录操作的输入形状
+            profile_memory=True,  # 记录内存使用情况
+            with_stack=True,  # 记录调用栈信息
+            # activities=[ProfilerActivity.CPU, ProfilerActivity.MUSA],  # 跟踪CPU和MUSA活动
+            schedule=dict(wait=2, warmup=1, active=3, repeat=1)  # 记录策略
+            # activities=['CPU', 'MUSA']  # 跟踪CPU和CUDA活动
+        )
+    )
+
 
     # register profiler hook
     # trace_config = dict(type='tb_trace', dir_name='work_dir')

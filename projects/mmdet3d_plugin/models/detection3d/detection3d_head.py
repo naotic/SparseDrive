@@ -200,7 +200,7 @@ class Sparse4DHead(BaseModule):
         if self.training and hasattr(self.sampler, "get_dn_anchors"):
             if self.gt_id_key in metas["img_metas"][0]:
                 gt_instance_id = [
-                    torch.from_numpy(x[self.gt_id_key]).cuda()
+                    torch.from_numpy(x[self.gt_id_key]).musa()
                     for x in metas["img_metas"]
                 ]
             else:

@@ -1,0 +1,6 @@
+loading torch_musa into torch.musa...
+projects.mmdet3d_plugin
+{'version': 'v1.0-trainval'}
+Use GroupInBatchSampler !!!
+{'version': 'v1.0-trainval'}
+WARNING!!!!, Only can be used for obtain inference speed!!!!
