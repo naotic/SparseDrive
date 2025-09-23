@@ -3,6 +3,7 @@ from inspect import signature
 import torch
 
 from mmcv.runner import force_fp32, auto_fp16
+from mmcv.parallel import DataContainer
 from mmcv.utils import build_from_cfg
 from mmcv.cnn.bricks.registry import PLUGIN_LAYERS
 from mmdet.models import (

@@ -11,6 +11,7 @@ import time
 
 import mmcv
 import torch
+from mmcv.parallel import scatter
 import torch.distributed as dist
 from mmcv.image import tensor2imgs
 from mmcv.runner import get_dist_info
@@ -62,6 +63,9 @@ def custom_multi_gpu_test(model, data_loader, tmpdir=None, gpu_collect=False):
     Returns:
         list: The prediction results.
     """
+    rank = torch.distributed.get_rank()
+    current_device = torch.device(f'musa:{rank}') if torch.musa.is_available() else torch.device('cpu')
+
     model.eval()
     bbox_results = []
     mask_results = []
@@ -72,6 +76,7 @@ def custom_multi_gpu_test(model, data_loader, tmpdir=None, gpu_collect=False):
     time.sleep(2)  # This line can prevent deadlock problem in some cases.
     have_mask = False
     for i, data in enumerate(data_loader):
+        data = scatter(data, [current_device])[0]
         with torch.no_grad():
             result = model(return_loss=False, rescale=True, **data)
             # encode mask results
@@ -126,13 +131,13 @@ def collect_results_cpu(result_part, size, tmpdir=None):
         MAX_LEN = 512
         # 32 is whitespace
         dir_tensor = torch.full(
-            (MAX_LEN,), 32, dtype=torch.uint8, device="cuda"
+            (MAX_LEN,), 32, dtype=torch.uint8, device="musa"
         )
         if rank == 0:
             mmcv.mkdir_or_exist(".dist_test")
             tmpdir = tempfile.mkdtemp(dir=".dist_test")
             tmpdir = torch.tensor(
-                bytearray(tmpdir.encode()), dtype=torch.uint8, device="cuda"
+                bytearray(tmpdir.encode()), dtype=torch.uint8, device="musa"
             )
             dir_tensor[: len(tmpdir)] = tmpdir
         dist.broadcast(dir_tensor, 0)

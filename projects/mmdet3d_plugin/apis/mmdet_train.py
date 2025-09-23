@@ -215,22 +215,21 @@ def custom_train_detector(
         cfg.get("momentum_config", None),
     )
 
-    # 添加ProfilerHook到配置
-    profiler_output_dir = os.path.join(cfg.work_dir, 'profiler_trace')  # trace保存路径（work_dir下的profiler_trace文件夹）
-    # cfg.custom_hooks = cfg.get('custom_hooks', [])  # 若原配置有custom_hooks则继承
-    runner.register_profiler_hook(
-        dict(
-            type='IterPofilerHook',
-            by_epoch=False, 
-            on_trace_ready=dict(type='tb_trace', dir_name=profiler_output_dir),  # 使用TensorBoard记录trace
-            record_shapes=True,  # 记录操作的输入形状
-            profile_memory=True,  # 记录内存使用情况
-            with_stack=True,  # 记录调用栈信息
-            # activities=[ProfilerActivity.CPU, ProfilerActivity.MUSA],  # 跟踪CPU和MUSA活动
-            schedule=dict(wait=2, warmup=1, active=3, repeat=1)  # 记录策略
-            # activities=['CPU', 'MUSA']  # 跟踪CPU和CUDA活动
-        )
-    )
+    # profiler_output_dir = os.path.join(cfg.work_dir, 'profiler_trace')  
+    # # cfg.custom_hooks = cfg.get('custom_hooks', [])  
+    # runner.register_profiler_hook(
+    #     dict(
+    #         type='IterPofilerHook',
+    #         by_epoch=False, 
+    #         on_trace_ready=dict(type='tb_trace', dir_name=profiler_output_dir),  
+    #         record_shapes=True,  
+    #         profile_memory=True, 
+    #         with_stack=True,  
+    #         # activities=[ProfilerActivity.CPU, ProfilerActivity.MUSA],  
+    #         schedule=dict(wait=2, warmup=1, active=3, repeat=1)  
+    #         # activities=['CPU', 'MUSA']  
+    #     )
+    # )
 
 
     # register profiler hook

@@ -9,7 +9,7 @@ dist_params = dict(backend="mccl")
 log_level = "INFO"
 work_dir = None
 
-total_batch_size = 8
+total_batch_size = 64
 num_gpus = 8
 batch_size = total_batch_size // num_gpus
 num_iters_per_epoch = int(length[version] // (num_gpus * batch_size))
@@ -20,7 +20,7 @@ checkpoint_config = dict(
     interval=num_iters_per_epoch * checkpoint_epoch_interval
 )
 log_config = dict(
-    interval=10,
+    interval=50,
     hooks=[
         dict(type="TextLoggerHook", by_epoch=False),
         dict(type="TensorboardLoggerHook"),

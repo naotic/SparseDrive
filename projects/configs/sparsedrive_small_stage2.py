@@ -5,7 +5,7 @@ length = {'trainval': 28130, 'mini': 323}
 
 plugin = True
 plugin_dir = "projects/mmdet3d_plugin/"
-dist_params = dict(backend="nccl")
+dist_params = dict(backend="mccl")
 log_level = "INFO"
 work_dir = None
 
