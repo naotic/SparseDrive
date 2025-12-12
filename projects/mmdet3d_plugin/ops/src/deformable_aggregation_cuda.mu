@@ -1078,7 +1078,7 @@ void deformable_aggregation(
     int num_pts,
     int num_groups
 ) {
-    const int num_kernels = batch_size * num_pts * num_embeds * num_anchors * num_cams * num_scale;
+    const long int num_kernels = batch_size * num_pts * num_embeds * num_anchors * num_cams * num_scale;
     deformable_aggregation_kernel
         <<<(int)ceil(((double)num_kernels/128)), 128>>>(
         num_kernels, output,
@@ -1111,7 +1111,7 @@ void deformable_aggregation_v1(
     at::musa::FastDivmod fastdiv5(num_anchors);
     at::musa::FastDivmod fastdiv6(batch_size);
 
-    const int num_kernels = batch_size * num_pts * num_embeds * num_anchors * num_cams * num_scale;
+    const long int num_kernels = batch_size * num_pts * num_embeds * num_anchors * num_cams * num_scale;
     deformable_aggregation_kernel_v1
         <<<(int)ceil(((double)num_kernels/128)), 128>>>(
         num_kernels, output,
@@ -1141,7 +1141,7 @@ void deformable_aggregation_grad(
   int num_pts,
   int num_groups
 ) {
-    const int num_kernels = batch_size * num_pts * num_embeds * num_anchors * num_cams * num_scale;
+    const long int num_kernels = batch_size * num_pts * num_embeds * num_anchors * num_cams * num_scale;
     deformable_aggregation_grad_kernel
         <<<(int)ceil(((double)num_kernels/128)), 128>>>(
         num_kernels,
@@ -1177,7 +1177,7 @@ void deformable_aggregation_grad_v1(
     at::musa::FastDivmod fastdiv4(num_pts);
     at::musa::FastDivmod fastdiv5(num_anchors);
     at::musa::FastDivmod fastdiv6(batch_size);
-    const int num_kernels = batch_size * num_pts * num_embeds * num_anchors * num_cams * num_scale;
+    const long int num_kernels = batch_size * num_pts * num_embeds * num_anchors * num_cams * num_scale;
     deformable_aggregation_grad_kernel_v1
         <<<(int)ceil(((double)num_kernels/128)), 128>>>(
         num_kernels,
@@ -1213,7 +1213,7 @@ void deformable_aggregation_grad_v2(
     at::musa::FastDivmod fastdiv4(num_pts);
     at::musa::FastDivmod fastdiv5(num_anchors);
     at::musa::FastDivmod fastdiv6(batch_size);
-    const int num_kernels = batch_size * num_pts * num_embeds * num_anchors * num_cams * num_scale;
+    const long int num_kernels = batch_size * num_pts * num_embeds * num_anchors * num_cams * num_scale;
     deformable_aggregation_grad_kernel_v2
         // <<<8, 128>>>(
         <<<(int)ceil(((double)num_kernels/128)), 128>>>(
@@ -1250,7 +1250,7 @@ void deformable_aggregation_grad_v3(
     at::musa::FastDivmod fastdiv4(num_pts);
     at::musa::FastDivmod fastdiv5(num_anchors);
     at::musa::FastDivmod fastdiv6(batch_size);
-    const int num_kernels = batch_size * num_pts * num_anchors * num_cams;
+    const long int num_kernels = batch_size * num_pts * num_anchors * num_cams;
     // const int num_kernels = num_pts * num_anchors * num_cams;
     deformable_aggregation_grad_kernel_v3
         <<<(int)ceil(((double)num_kernels/128)), 128>>>(
@@ -1289,7 +1289,7 @@ void deformable_aggregation_grad_v4(
     at::musa::FastDivmod fastdiv4(num_pts);
     at::musa::FastDivmod fastdiv5(num_anchors);
     at::musa::FastDivmod fastdiv6(batch_size);
-    const int num_kernels = batch_size * num_pts * num_embeds * num_anchors * num_cams * num_scale;
+    const long int num_kernels = batch_size * num_pts * num_embeds * num_anchors * num_cams * num_scale;
     deformable_aggregation_grad_kernel_v4
         <<<(int)ceil(((double)num_kernels/1024)), 1024>>>(
         mc_ms_feat, spatial_shape, scale_start_index, sample_location, weights,
