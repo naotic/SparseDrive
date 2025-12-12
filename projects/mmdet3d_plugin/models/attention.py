@@ -175,14 +175,15 @@ class SDPAttention(nn.Module):
             attn_mask = attn_mask.masked_fill(attn_mask > 0, float("-inf"))  
             attn_mask = attn_mask.expand(-1, q.shape[1], q.shape[2], -1)      # (B,H,T,S)
 
-        context = F.scaled_dot_product_attention(
-            q, k, v,
-            attn_mask=attn_mask,
-            # dropout_p=self.dropout_p if self.training else 0.0,
-            dropout_p=0.0,
-            is_causal=causal,
-            scale=self.softmax_scale
-        )  # (B, H, T, D)
+        with torch.nn.attention.sdpa_kernel(torch.nn.attention.SDPBackend.MATH):
+            context = F.scaled_dot_product_attention(
+                q, k, v,
+                attn_mask=attn_mask,
+                # dropout_p=self.dropout_p if self.training else 0.0,
+                dropout_p=0.0,
+                is_causal=causal,
+                scale=self.softmax_scale
+            )  # (B, H, T, D)
 
         context = rearrange(context, "b h t d -> b t h d")
 

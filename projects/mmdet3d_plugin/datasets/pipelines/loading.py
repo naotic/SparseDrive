@@ -1,6 +1,7 @@
 import numpy as np
 import mmcv
 from mmdet.datasets.builder import PIPELINES
+from PIL import Image
 
 
 @PIPELINES.register_module()
@@ -40,9 +41,27 @@ class LoadMultiViewImageFromFiles(object):
         """
         filename = results["img_filename"]
         # img is of shape (h, w, c, num_views)
-        img = np.stack(
-            [mmcv.imread(name, self.color_type) for name in filename], axis=-1
-        )
+        # img = np.stack(
+        #     [mmcv.imread(name, self.color_type) for name in filename], axis=-1
+        # )
+
+        imgs = []
+        for name in filename:
+            try:
+                img = Image.open(name)
+                img = np.array(img)  # PIL → numpy
+                imgs.append(img)
+            except OSError as e:
+                print(f"Error loading image {name}: {e}")
+                from PIL import ImageFile
+                ImageFile.LOAD_TRUNCATED_IMAGES = True
+                img = Image.open(name)
+                img = np.array(img)  # PIL → numpy
+                imgs.append(img)
+
+        # stack 为 (H, W, 3, N)
+        img = np.stack(imgs, axis=-1)
+
         if self.to_float32:
             img = img.astype(np.float32)
         results["filename"] = filename
