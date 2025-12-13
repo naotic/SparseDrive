@@ -257,9 +257,10 @@ class MotionPlanningHead(BaseModule):
 
         # =========== mode anchor init ===========
         motion_anchor = self.get_motion_anchor(det_classification, det_anchors)
-        plan_anchor = torch.tile(
-            self.plan_anchor[None], (bs, 1, 1, 1, 1)
-        )
+        # plan_anchor = torch.tile(
+        #     self.plan_anchor[None], (bs, 1, 1, 1, 1)
+        # )
+        plan_anchor = self.plan_anchor.unsqueeze(0).expand(bs, -1, -1, -1, -1)
 
         # =========== mode query init ===========
         motion_mode_query = self.motion_anchor_encoder(gen_sineembed_for_position(motion_anchor[..., -1, :]))
