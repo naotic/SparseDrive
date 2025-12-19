@@ -1110,7 +1110,8 @@ void deformable_aggregation_v1(
         <<<(int)ceil(((double)num_kernels/128)), 128>>>(
         num_kernels, output,
         mc_ms_feat, spatial_shape, scale_start_index, sample_location, weights,
-        batch_size, num_cams, num_feat, num_embeds, num_scale, num_anchors, num_pts, num_groups, fastdiv1, fastdiv2, fastdiv3, fastdiv4, fastdiv5, fastdiv6
+        batch_size, num_cams, num_feat, num_embeds, num_scale, num_anchors, num_pts, num_groups, 
+        fastdiv1, fastdiv2, fastdiv3, fastdiv4, fastdiv5, fastdiv6
     );
 }
 
