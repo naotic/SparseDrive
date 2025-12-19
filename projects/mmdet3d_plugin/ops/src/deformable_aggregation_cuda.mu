@@ -316,27 +316,21 @@ __global__ void deformable_aggregation_kernel_v1(
     uint32_t idx1, idx2, idx3, idx4, idx5, idx6;
 
     const float weight = *(weights + idx / (num_embeds / num_groups));
-    // at::musa::FastDivmod fastdv1((uint32_t)num_embeds);
     uint32_t channel_index; // uint32_t
     fastdiv1(idx1, channel_index, idx);
 
-    // at::musa::FastDivmod fastdv2((uint32_t)num_scale);
     uint32_t scale_index; // uint32_t
     fastdiv2(idx2, scale_index, idx1);
 
-    // at::musa::FastDivmod fastdv3((uint32_t)num_cams);
     uint32_t cam_index; // uint32_t
     fastdiv3(idx3, cam_index, idx2);
 
-    // at::musa::FastDivmod fastdv4((uint32_t)num_pts);
     uint32_t pts_index; // uint32_t
     fastdiv4(idx4, pts_index, idx3);
 
-    // at::musa::FastDivmod fastdv5((uint32_t)num_anchors);
     uint32_t anchor_index; // uint32_t
     fastdiv5(idx5, anchor_index, idx4);
 
-    // at::musa::FastDivmod fastdv6((uint32_t)batch_size);
     uint32_t batch_index; // uint32_t
     fastdiv6(idx6, batch_index, idx5);
 
